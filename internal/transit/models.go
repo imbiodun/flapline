@@ -10,7 +10,6 @@ type Departure struct {
 	Destination   string    `json:"destination"`
 	ScheduledTime time.Time `json:"scheduled_time"`
 	EstimatedTime time.Time `json:"estimated_time"`
-	DelaySeconds  int       `json:"delay_seconds"`
 	Realtime      bool      `json:"realtime"`
 	RealtimeState string    `json:"realtime_state"`
 }
@@ -21,20 +20,6 @@ type Stop struct {
 	Departures []Departure `json:"departures"`
 }
 
-type StopPriority string
-
-const (
-	Primary     StopPriority = "primary"
-	Alternative StopPriority = "alternative"
-	Opposite    StopPriority = "opposite"
-)
-
-type StopConfig struct {
-	StopID         string       `json:"stop_id"`
-	WalkingMinutes int          `json:"walking_minutes"`
-	Priority       StopPriority `json:"priority"`
-	DisplayLimit   int          `json:"display_limit"`
-}
 
 type apiRoute struct {
 	BusNumber string `json:"shortName"`
@@ -72,4 +57,9 @@ type apiError struct {
 type apiResponse struct {
 	Data  apiData    `json:"data"`
 	Error []apiError `json:"errors"`
+}
+
+type apiRequest struct {
+	Query     string         `json:"query"`
+	Variables map[string]any `json:"variables"`
 }
