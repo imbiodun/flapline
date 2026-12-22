@@ -1,0 +1,11 @@
+{
+    "safetyBufferMinutes": "YOUR_SAFETY_BUFFER_MINUTES",
+    "stops": [
+        {
+            "stop_id": "YOUR_FIRST_STOP_ID",
+            "walking_minutes": "YOUR_WALKING_MINUTES",
+            "priority": "your_priority",
+            "display_limit": "YOUR_DISPLAY_LIMIT"
+        }
+    ]
+}

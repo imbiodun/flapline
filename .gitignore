@@ -2,3 +2,6 @@
 bin/
 *.log
 /flapline
+
+/config/*
+!/config/stops.example.json
