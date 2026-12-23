@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/animations.css">
+    
+    <title>Flapline</title>
+    
+</head>
+<body>
+   <header id="dashboard-header">
+    <div class="brand">
+        <h1>FLAPLINE</h1>
+        <span>KUOPIO · FINLAND</span>
+    </div>
+
+    <div class="clock">
+        <div id="current-date">--</div>
+        <div id="current-time">00:00:00</div>
+    </div>
+
+    <div class="weather">
+        <div id="weather-icon"></div>
+        <div id="temperature">--°C</div>
+        <div id="feels-like">Feels like --°C</div>
+        <div id="weather-condition">--</div>
+    </div>
+</header>
+
+    <main>
+        <section id="primary-stop" class="stop-panel"></section>
+
+        <section id="secondary-stops">
+            <section id="opposite-stop" class="stop-panel"></section>
+            <section id="alternative-stop" class="stop-panel"></section>
+        </section>
+
+        <section id="neighbourhood">
+    <div id="neighbourhood-background"></div>
+    <div id="weather-effects"></div>
+
+    <div id="road">
+        <img id="bus" src="/assets/bus.svg" alt="Bus">
+    </div>
+</section>
+
+        <section id="daily-quote">
+    <h2>QUOTE OF THE DAY</h2>
+
+    <blockquote id="quote-text">
+        Loading today's quote...
+    </blockquote>
+
+    <cite id="quote-author"></cite>
+
+    <a class="attribution" href="https://zenquotes.io/">
+        Powered by ZenQuotes
+    </a>
+</section>
+    </main>
+
+    <footer id="status-bar">
+    <div class="connection-status">
+        <span id="status-indicator"></span>
+        <span id="connection-text">CONNECTING</span>
+    </div>
+
+    <div>
+        LAST SYNC: <span id="last-sync">--:--:--</span>
+    </div>
+
+    <div>
+        NEXT REFRESH: <span id="next-refresh">--</span>
+    </div>
+
+    <div class="attribution">
+        Data: Digitransit ·
+        <a href="https://open-meteo.com/">Open-Meteo</a>
+    </div>
+</footer>
+    <script src="/js/animations.js"></script>
+    <script src="/js/app.js"></script>
+    
+</body>
+</html>
