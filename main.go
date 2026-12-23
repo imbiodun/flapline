@@ -3,6 +3,7 @@ package main
 import (
 	"flapline/internal/config"
 	"flapline/internal/transit"
+	"flapline/internal/weather"
 	"fmt"
 	"os"
 )
@@ -54,4 +55,23 @@ func main() {
 		}
 		fmt.Println()
 	}
+
+	weatherURL := os.Getenv("WEATHER_ENDPOINT")
+	if weatherURL == "" {
+		fmt.Println("WEATHER_ENDPOINT is not set")
+		os.Exit(1)
+	}
+	weatherClient := weather.NewClient(weatherURL)
+	weatherData, err := weatherClient.GetWeather(
+		settings.Latitude,
+		settings.Longitude,
+	)
+	fmt.Println("CURRENT WEATHER")
+	fmt.Println("--------------------------------------------------")
+	fmt.Printf("Temperature: %.1f°C\n", weatherData.Temperature)
+	fmt.Printf("FeelsLike: %.1f°C\n", weatherData.FeelsLike)
+	fmt.Printf("WeatherCode: %d\n", weatherData.WeatherCode)
+	fmt.Printf("IsDay: %t\n", weatherData.IsDay)
+	fmt.Printf("UpdatedAt: %s\n", weatherData.UpdatedAt.Format("15:04"))
+
 }

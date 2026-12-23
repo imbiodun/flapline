@@ -1,11 +1,14 @@
 package config
+
 import (
 	"encoding/json"
-	"os"
 	"fmt"
+	"os"
 )
 
 type Config struct {
+	Latitude            float64      `json:"latitude"`
+	Longitude           float64      `json:"longitude"`
 	SafetyBufferMinutes int          `json:"safety_buffer_minutes"`
 	Stops               []StopConfig `json:"stops"`
 }
@@ -25,24 +28,31 @@ type StopConfig struct {
 }
 
 func Load(path string) (*Config, error) {
-   var settings Config
+	var settings Config
 
-   file, err := os.ReadFile(path)
-   	if err != nil{
-	return nil, err
-   }
-   err = json.Unmarshal(file, &settings)
-   if err !=nil {
-	return nil, err
-   }
-   err = settings.Validate()
-   if err != nil{
-	return nil, err
-   }
-   return &settings, nil
+	file, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	err = json.Unmarshal(file, &settings)
+	if err != nil {
+		return nil, err
+	}
+	err = settings.Validate()
+	if err != nil {
+		return nil, err
+	}
+	return &settings, nil
 }
 func (c *Config) Validate() error {
-    // Global validation
+	// Global validation
+	if c.Latitude < -90 || c.Latitude > 90 {
+		return fmt.Errorf("latitude must be between -90 and 90")
+	}
+	if c.Longitude < -180 || c.Longitude > 180 {
+		return fmt.Errorf("longitude must be between -180 and 180")
+	}
+
 	if c.SafetyBufferMinutes < 0 {
 		return fmt.Errorf("safety buffer minutes cannot be negative")
 	}
@@ -50,10 +60,10 @@ func (c *Config) Validate() error {
 	if len(c.Stops) == 0 {
 		return fmt.Errorf("at least one stop must be configured")
 	}
-    // Individual stop validation\
+	// Individual stop validation\
 
 	seen := make(map[string]struct{})
-	for _, stop := range c.Stops{
+	for _, stop := range c.Stops {
 		if stop.StopID == "" {
 			return fmt.Errorf("stop ID cannot be empty")
 		}
@@ -64,18 +74,18 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("display limit cannot be negative for stop: %s", stop.StopID)
 		}
 
-		switch stop.Priority{
-			case Primary, Alternative, Opposite:
-				// Valid priority, do nothing
-			default:
-				return fmt.Errorf("invalid priority for stop: %s", stop.StopID)
+		switch stop.Priority {
+		case Primary, Alternative, Opposite:
+			// Valid priority, do nothing
+		default:
+			return fmt.Errorf("invalid priority for stop: %s", stop.StopID)
 		}
 
-			_, exists := seen[stop.StopID]
-			if exists{
-				return fmt.Errorf("duplicate stop ID found: %s", stop.StopID)
-			}
-			seen[stop.StopID] = struct{}{}
+		_, exists := seen[stop.StopID]
+		if exists {
+			return fmt.Errorf("duplicate stop ID found: %s", stop.StopID)
+		}
+		seen[stop.StopID] = struct{}{}
 	}
-    return nil
+	return nil
 }
