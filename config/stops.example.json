@@ -1,4 +1,6 @@
 {
+    "latitude": "YOUR_LATITUDE",
+    "longitude": "YOUR_LONGITUDE",
     "safetyBufferMinutes": "YOUR_SAFETY_BUFFER_MINUTES",
     "stops": [
         {

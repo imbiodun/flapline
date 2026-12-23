@@ -1,12 +1,13 @@
 package main
 
 import (
-	"encoding/json"
+	"net/http"
 	"flapline/internal/board"
 	"flapline/internal/config"
 	"flapline/internal/quote"
 	"flapline/internal/transit"
 	"flapline/internal/weather"
+	"encoding/json"
 	"fmt"
 	"log"
 	"os"
@@ -44,50 +45,19 @@ func main() {
 		return
 	}
 
-	fmt.Println("UPCOMING DEPARTURES")
-	fmt.Println("--------------------------------------------------")
-	for _, stop := range stops {
-		fmt.Printf("Stop: %s\n", stop.Name)
-		for _, departure := range stop.Departures {
-			fmt.Printf("Bus %s to %s at %s (scheduled: %s, realtime: %t)\n",
-				departure.BusNumber,
-				departure.Destination,
-				departure.EstimatedTime.Format("15:04"),
-				departure.ScheduledTime.Format("15:04"),
-				departure.Realtime,
-			)
-		}
-		fmt.Println()
-	}
-
 	weatherURL := os.Getenv("WEATHER_ENDPOINT")
 	if weatherURL == "" {
 		fmt.Println("WEATHER_ENDPOINT is not set")
 		os.Exit(1)
 	}
 	weatherClient := weather.NewClient(weatherURL)
-	/*
-		fmt.Println("CURRENT WEATHER")
-		fmt.Println("--------------------------------------------------")
-		fmt.Printf("Temperature: %.1f°C\n", weatherData.Temperature)
-		fmt.Printf("FeelsLike: %.1f°C\n", weatherData.FeelsLike)
-		fmt.Printf("WeatherCode: %d\n", weatherData.WeatherCode)
-		fmt.Printf("IsDay: %t\n", weatherData.IsDay)
-		fmt.Printf("UpdatedAt: %s\n", weatherData.UpdatedAt.Format("15:04"))
-	*/
+
 	quoteURL := os.Getenv("QUOTE_ENDPOINT")
 	if quoteURL == "" {
 		fmt.Println("QUOTE_ENDPOINT is not set!")
 		os.Exit(1)
 	}
 	quoteClient := quote.NewClient(quoteURL)
-	//quoteofTheDay, err := quoteClient.GetQuote()
-	/*
-		fmt.Println("QUOTE OF THE DAY")
-		fmt.Println("--------------------------------------------------")
-		fmt.Printf("Quote: %s\n", quoteofTheDay.Qod)
-		fmt.Printf("By: %s\n", quoteofTheDay.Author)
-	*/
 	boardService := board.NewService(
 		transitclient,
 		weatherClient,
@@ -95,13 +65,22 @@ func main() {
 		settings,
 	)
 
-	state := boardService.GetBoardState()
-
-	data, err := json.MarshalIndent(state, "", "  ")
+	
+	boardService.Start()
+	http.HandleFunc("/api/board", func(w http.ResponseWriter, r *http.Request) {
+    state := boardService.GetBoardState()
+	w.Header().Set("Content-Type", "application/json")
+	err := json.NewEncoder(w).Encode(state)
 	if err != nil {
-		log.Fatalf("Error marshalling board state: %v", err)
+		http.Error(w, "Failed to encode board state", http.StatusInternalServerError)
 	}
+})
 
-	fmt.Println(string(data))
+	http.Handle(
+	"/", http.FileServer(http.Dir("static")),
+	)
+
+log.Println("Flapline running on http://localhost:8080")
+log.Fatal(http.ListenAndServe("127.0.0.1:8080", nil))
 
 }
