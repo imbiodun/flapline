@@ -2,6 +2,7 @@ package main
 
 import (
 	"flapline/internal/config"
+	"flapline/internal/quote"
 	"flapline/internal/transit"
 	"flapline/internal/weather"
 	"fmt"
@@ -73,5 +74,18 @@ func main() {
 	fmt.Printf("WeatherCode: %d\n", weatherData.WeatherCode)
 	fmt.Printf("IsDay: %t\n", weatherData.IsDay)
 	fmt.Printf("UpdatedAt: %s\n", weatherData.UpdatedAt.Format("15:04"))
+
+	quoteURL := os.Getenv("QUOTE_ENDPOINT")
+	if quoteURL ==""{
+		fmt.Println("QUOTE_ENDPOINT is not set!")
+		os.Exit(1)
+	}
+	quoteClient := quote.NewClient(quoteURL)
+	quoteofTheDay, err:= quoteClient.GetQuote()
+
+	fmt.Println("QUOTE OF THE DAY")
+	fmt.Println("--------------------------------------------------")
+	fmt.Printf("Quote: %s\n", quoteofTheDay.Qod)
+	fmt.Printf("By: %s\n", quoteofTheDay.Author)
 
 }
