@@ -19,11 +19,17 @@ func enrichDeparture(
 	// Implementation for enriching a departure
 	duration := departure.EstimatedTime.Sub(now)
 	minutesUntilDeparture := duration.Minutes()
+
 	walkingDuration := time.Duration(walkingMinutes) * time.Minute
 	safetyBufferDuration := time.Duration(safetyBufferMinutes) * time.Minute
-	leaveTime := departure.EstimatedTime.Add(-walkingDuration - safetyBufferDuration)
+
+	latestLeaveTime := departure.EstimatedTime.Add(-walkingDuration)
+
+	leaveTime := latestLeaveTime.Add(-safetyBufferDuration)
+
 	minutesUntilLeave := leaveTime.Sub(now).Minutes()
-	catchable := !now.After(leaveTime)
+
+	catchable := !now.After(latestLeaveTime)
 
 	return BoardDeparture{
 		Departure:             departure,
@@ -31,6 +37,7 @@ func enrichDeparture(
 		MinutesUntilLeave:     int(minutesUntilLeave),
 		Catchable:             catchable,
 		LeaveTime:             leaveTime,
+		LatestLeaveTime:       latestLeaveTime,
 	}
 }
 
@@ -195,9 +202,10 @@ func (s *Service) GetBoardState() *BoardState {
 	}
 
 	return &BoardState{
-		GeneratedAt: now,
-		Stops:       stops,
-		Weather:     s.weatherCache,
-		Quote:       s.quoteCache,
+		GeneratedAt:    now,
+		Stops:          stops,
+		Weather:        s.weatherCache,
+		Quote:          s.quoteCache,
+		Recommendation: GetRecommendation(stops),
 	}
 }

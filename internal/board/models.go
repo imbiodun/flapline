@@ -14,6 +14,7 @@ type BoardDeparture struct {
 	MinutesUntilLeave     int       `json:"minutes_until_leave"`
 	Catchable             bool      `json:"catchable"`
 	LeaveTime             time.Time `json:"leave_time"`
+	LatestLeaveTime       time.Time `json:"latest_leave_time"`
 }
 
 type BoardStop struct {
@@ -25,8 +26,9 @@ type BoardStop struct {
 }
 
 type BoardState struct {
-	GeneratedAt time.Time        `json:"generated_at"`
-	Stops       []BoardStop      `json:"stops"`
-	Weather     *weather.Weather `json:"weather"`
-	Quote       *quote.Quote     `json:"quote"`
+	GeneratedAt    time.Time        `json:"generated_at"`
+	Stops          []BoardStop      `json:"stops"`
+	Weather        *weather.Weather `json:"weather"`
+	Quote          *quote.Quote     `json:"quote"`
+	Recommendation *Recommendation  `json:"recommendation"`
 }
