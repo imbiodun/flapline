@@ -20,7 +20,6 @@ type Stop struct {
 	Departures []Departure `json:"departures"`
 }
 
-
 type apiRoute struct {
 	BusNumber string `json:"shortName"`
 }

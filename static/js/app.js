@@ -1,5 +1,9 @@
 const API_ENDPOINT = "/api/board";
 const REFRESH_INTERVAL = 30000;
+const SIMULATION_MODE = false; // Set to true to enable simulation mode
+const animatedDepartures = new Set();
+const departureQueue = [];
+
 
 let boardState = null;
 let lastSuccessfulFetch = null;
@@ -7,6 +11,16 @@ let nextRefreshAt = null;
 
 async function fetchBoardState() {
     nextRefreshAt = Date.now() + REFRESH_INTERVAL;
+
+    if (SIMULATION_MODE) {
+
+        if (!boardState) {
+        boardState = createMockBoard();
+        renderBoard(boardState);
+    }
+    return;
+}
+
 
     try {
         const response = await fetch(API_ENDPOINT, {
@@ -45,12 +59,24 @@ document.addEventListener("DOMContentLoaded", () => {
     updateClock();
 
     setInterval(fetchBoardState, REFRESH_INTERVAL);
+    const bus = document.getElementById("mini-bus");
+
+    bus.addEventListener("animationend", () => {
+        document.getElementById("departure-message").textContent = 
+        " Awaiting next departure...";
+
+    });
 
     setInterval(() => {
         updateClock();
         updateCountdowns();
         updateRefreshCountdown();
+        updateRecommendationCountdown();
+        detectDepartures();
+        processDepartureQueue();
     }, 1000);
+    
+    
 });
 
 function updateClock() {
@@ -128,6 +154,18 @@ function renderStop(stop, containerId) {
     container.querySelector(".walking-time").textContent =
         `${stop.walking_minutes} MIN WALK`;
 
+    if (!stop.departures || stop.departures.length === 0) {
+    const emptyState = document.createElement("div");
+
+    emptyState.className = "empty-state";
+
+    emptyState.textContent = "NO UPCOMING DEPARTURES";
+
+    container.appendChild(emptyState);
+
+    return;
+    }
+
     for (const departure of stop.departures) {
         container.appendChild(
             createDepartureRow(departure, stop.priority)
@@ -153,17 +191,17 @@ function createDepartureRow(departure, priority) {
             : ""}
     `;
 
-    row.querySelector(".bus-number").textContent =
-        departure.bus_number;
+    animateFlap(
+    row.querySelector(".bus-number"),
+    departure.bus_number);
 
-    row.querySelector(".destination").textContent =
-        departure.destination;
+    animateFlap(
+    row.querySelector(".destination"),
+    departure.destination.toUpperCase());
 
-    row.querySelector(".departure-time").textContent =
-        formatTime(departure.estimated_time);
-
-    row.querySelector(".countdown").textContent =
-        `${departure.minutes_until_departure}m`;
+    animateFlap(
+    row.querySelector(".departure-time"),
+    formatTime(departure.estimated_time));
 
     row.classList.add(getDepartureStatus(departure));
 
@@ -179,6 +217,157 @@ function createDepartureRow(departure, priority) {
 
     return row;
 }
+
+ // Render Recommendation
+
+ function renderRecommendation(recommendation) {
+    const panel = document.getElementById("next-bus-panel");
+
+    const busNumber = document.getElementById("next-bus-number");
+    const destination = document.getElementById("next-bus-destination");
+    const stopName = document.getElementById("next-bus-stop");
+    const walking = document.getElementById("next-bus-walking");
+    const countdown = document.getElementById("leave-countdown");
+    const departureTime = document.getElementById("next-bus-departure");
+
+    panel.classList.remove("no-recommendation", "leave-now");
+
+    if (!recommendation) {
+        panel.classList.add("no-recommendation");
+
+        busNumber.textContent = "NO CATCHABLE BUS";
+        destination.textContent = "Awaiting next available departure";
+        stopName.textContent = "";
+        walking.textContent = "";
+        countdown.textContent = "--:--";
+        departureTime.textContent = "";
+
+        return;
+    }
+
+    const departure = recommendation.departure;
+
+    animateFlap(busNumber, departure.bus_number);
+    animateFlap(destination, departure.destination.toUpperCase());
+    animateFlap(stopName, recommendation.stop_name);
+    animateFlap(walking, `${recommendation.walking_minutes} min walk`);
+    animateFlap(
+        departureTime,
+        `Departure ${formatTime(departure.estimated_time)}`
+    );
+}
+
+// NextRecommendation Selection
+
+function selectNextRecommendation(stops) {
+    const now = Date.now();
+
+    let best = null;
+
+    for (const stop of stops) {
+        if (stop.priority !== "primary" &&
+            stop.priority !== "alternative") {
+            continue;
+        }
+
+        for (const departure of stop.departures ?? []) {
+
+            const latestLeaveTime = new Date(
+                departure.latest_leave_time
+            ).getTime();
+
+            if (latestLeaveTime < now) {
+                continue;
+            }
+
+            const departureTime = new Date(
+                departure.estimated_time
+            ).getTime();
+
+            if (
+                best === null ||
+                departureTime < best.departureTime ||
+                (
+                    departureTime === best.departureTime &&
+                    stop.walking_minutes < best.walking_minutes
+                )
+            ) {
+                best = {
+                    stop_id: stop.stop_id,
+                    stop_name: stop.name,
+                    walking_minutes: stop.walking_minutes,
+                    priority: stop.priority,
+                    departure: departure,
+                    departureTime: departureTime
+                };
+            }
+        }
+    }
+
+    return best;
+}
+
+//Live Recommendation Countdown
+
+function updateRecommendationCountdown() {
+    const recommendation = boardState?.recommendation;
+
+    if (!recommendation) {
+        return;
+    }
+
+    const departure = recommendation.departure;
+    const now = Date.now();
+
+    const leaveTime = new Date(
+        departure.leave_time
+    ).getTime();
+
+    const latestLeaveTime = new Date(
+        departure.latest_leave_time
+    ).getTime();
+
+    const leaveSeconds = (leaveTime - now) / 1000;
+    const latestLeaveSeconds = (latestLeaveTime - now) / 1000;
+
+    const countdown = document.getElementById("leave-countdown");
+    const panel = document.getElementById("next-bus-panel");
+
+    panel.classList.remove("leave-now");
+
+    if (latestLeaveSeconds < 0) {
+        boardState.recommendation = 
+        selectNextRecommendation(boardState.stops);
+
+        renderRecommendation(boardState.recommendation);
+        return;
+    }
+
+    if (leaveSeconds <= 0) {
+        countdown.textContent = "NOW";
+        panel.classList.add("leave-now");
+        return;
+    }
+
+    const totalSeconds = Math.ceil(leaveSeconds);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+
+    countdown.textContent =
+        `${String(minutes).padStart(2, "0")}:` +
+        `${String(seconds).padStart(2, "0")}`;
+
+    if (leaveSeconds <= 120) {
+        panel.classList.add("leave-now");
+    }
+}
+
+
+
+
+
+
+
 
  // Board rendering
 
@@ -201,6 +390,8 @@ function renderBoard(state) {
 
     renderWeather(state.weather);
     renderQuote(state.quote);
+    renderRecommendation(state.recommendation);
+    updateRecommendationCountdown();
 }
 
 // WEATHER RENDERING
@@ -292,14 +483,22 @@ function updateCountdowns() {
             row.dataset.leaveTime
         ).getTime();
 
+        const latestLeaveTime = new Date(
+            row.dataset.latestLeaveTime
+        ).getTime();
+        
+
         const departureSeconds = (departureTime - now) / 1000;
         const leaveSeconds = (leaveTime - now) / 1000;
+        const latestLeaveSeconds = (latestLeaveTime - now) / 1000;
 
         const departureMinutes = Math.floor(departureSeconds / 60);
         const leaveMinutes = Math.floor(leaveSeconds / 60);
+        
 
         const countdown = row.querySelector(".countdown");
         const leaveElement = row.querySelector(".leave-time");
+        
 
         row.classList.remove(
             "catchable",
@@ -311,33 +510,55 @@ function updateCountdowns() {
             ? "DUE"
             : departureMinutes === 0
                 ? "<1m"
-                : `${departureMinutes}m`;
+                : formatDuration(departureMinutes);
 
-        if (departureSeconds <= 0 || leaveSeconds < 0) {
+        if (departureSeconds <= 0 || latestLeaveSeconds < 0) {
             row.classList.add("uncatchable");
 
             if (leaveElement) {
                 leaveElement.textContent = "TOO LATE";
             }
 
+        } else if (leaveSeconds <= 0) {
+            row.classList.add("leave-now");
+            
+            if (leaveElement) {
+                leaveElement.textContent = "NOW";
+            }
         } else if (leaveSeconds <= 120) {
             row.classList.add("leave-now");
 
             if (leaveElement) {
                 leaveElement.textContent = leaveMinutes === 0
                     ? "NOW"
-                    : `${leaveMinutes}m`;
+                    : formatDuration(leaveMinutes);
             }
 
         } else {
             row.classList.add("catchable");
 
             if (leaveElement) {
-                leaveElement.textContent = `${leaveMinutes}m`;
+                leaveElement.textContent = formatDuration(leaveMinutes);
             }
         }
     });
 }
+
+
+// Recommendation countdown update 
+function formatLeaveCountdown(totalSeconds) {
+    totalSeconds = Math.max(0, Math.floor(totalSeconds));
+
+    if (totalSeconds >= 3600) {
+        return formatDuration(totalSeconds / 60);
+    }
+
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+
+    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
 
 // Countdown for next refresh
 
@@ -351,4 +572,106 @@ function updateRefreshCountdown() {
 
     document.getElementById("next-refresh").textContent =
         `${remaining}s`;
+}
+
+//Next Catchable Bus
+
+function getNextCatchableBus(state) {
+    const now = Date.now();
+
+    const primaryStop = state?.stops.find(
+        stop => stop.priority === "primary"
+    );
+
+    if (!primaryStop) {
+        return null;
+    }
+
+    return primaryStop.departures
+        .filter(departure =>
+            new Date(departure.latest_leave_time).getTime() >= now
+        )
+        .sort((a, b) =>
+            new Date(a.estimated_time) - new Date(b.estimated_time)
+        )[0] ?? null;
+}
+
+//Animate Bus Departure
+
+function detectDepartures() {
+    if (!boardState) {
+        return;
+    }
+
+    const now = Date.now();
+
+    for (const stop of boardState.stops) {
+
+        for (const departure of stop.departures ?? []) {
+
+            const departureTime = new Date(
+                departure.estimated_time
+            ).getTime();
+
+            const elapsed = now - departureTime;
+
+            if (
+                elapsed >= 0 &&
+                elapsed < 5000 &&
+                !animatedDepartures.has(departure.id)
+            ) {
+                // Trigger the departure animation.
+                animatedDepartures.add(departure.id);
+
+                departureQueue.push({
+                    busNumber: departure.bus_number,
+                    destination: departure.destination,
+                    reverse: stop.priority === "opposite"
+                });
+            }
+        }
+    }
+}
+
+
+function processDepartureQueue() {
+    const bus = document.getElementById("mini-bus");
+
+    if (
+        departureQueue.length === 0 ||
+        bus.classList.contains("departing")
+    ) {
+        return;
+    }
+
+    const departure = departureQueue.shift();
+
+    const message = document.getElementById("departure-message");
+
+    message.textContent =
+        `BUS ${departure.busNumber} · ` +
+        `${departure.destination.toUpperCase()} · DEPARTING`;
+
+    animateBusDeparture(departure.reverse);
+}
+
+
+// Format Duration for Display
+
+function formatDuration(totalMinutes) {
+    totalMinutes = Math.max(0, Math.floor(totalMinutes));
+
+    const days = Math.floor(totalMinutes / 1440);
+    const hours = Math.floor((totalMinutes % 1440) / 60);
+    const minutes = totalMinutes % 60;
+
+    if (days > 0) {
+        return `${days}d ${hours}h`;
+    }
+
+    if (hours > 0) {
+        return `${hours}h ${String(minutes).padStart(2, "0")}m`;
+    }
+
+    return `${minutes}m`;
 }

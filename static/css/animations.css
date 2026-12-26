@@ -1,0 +1,131 @@
+.flap-cell {
+    position: relative;
+    display: inline-block;
+    min-width: 0.6em;
+    padding: 2px 1px;
+    background: transparent;
+    border-radius: 2px;
+    text-align: center;
+    font-family: var(--font-board);
+}
+
+
+.flap-cell.flipping {
+    background: var(--tile);
+    animation: flap 80ms ease-in-out infinite;
+}
+
+@keyframes flap {
+    0% {
+        transform: perspective(200px) rotateX(0deg);
+    }
+
+    50% {
+        transform: perspective(200px) rotateX(-55deg);
+        filter: brightness(0.65);
+    }
+
+    100% {
+        transform: perspective(200px) rotateX(0deg);
+    }
+}
+
+.destination .flap-cell {
+    font-size: inherit;
+}
+
+.bus-number .flap-cell {
+    background: transparent;
+}
+
+.departure-time .flap-cell {
+    min-width: 0.65em;
+}
+
+.flap-cell {
+    vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flap-cell.flipping {
+        animation: none;
+    }
+}
+
+#mini-bus {
+    position: absolute;
+    bottom: 0;
+    left: -100%;
+
+    width: calc(12 * var(--pixel));
+    height: calc(7 * var(--pixel));
+
+    color: var(--text);
+    background: currentColor;
+
+    visibility: hidden;
+
+    clip-path: polygon(
+        0 0,
+        75% 0,
+        100% 28.57%,
+        100% 85.71%,
+        83.33% 85.71%,
+        83.33% 100%,
+        66.67% 100%,
+        66.67% 85.71%,
+        33.33% 85.71%,
+        33.33% 100%,
+        16.67% 100%,
+        16.67% 85.71%,
+        0 85.71%
+    );
+}
+
+#mini-bus::before {
+    content: "";
+    position: absolute;
+
+    top: var(--pixel);
+    left: var(--pixel);
+
+    width: calc(2 * var(--pixel));
+    height: calc(2 * var(--pixel));
+
+    background: var(--bg);
+
+    box-shadow:
+        calc(3 * var(--pixel)) 0 var(--bg),
+        calc(6 * var(--pixel)) 0 var(--bg);
+}
+
+@keyframes bus-departure {
+    from {
+        left: calc(-12 * var(--pixel));
+    }
+
+    to {
+        left: 100%;
+    }
+}
+
+#mini-bus.departing {
+    visibility: visible;
+    animation: bus-departure 8s linear forwards;
+}
+
+#mini-bus.departing.reverse {
+    animation-direction: reverse;
+    transform: scaleX(-1);
+}
+
+#departure-strip {
+    --pixel: clamp(6px, 1dvh, 15px);
+
+    padding: 4px 0;
+    border-top: 1px solid var(--border);
+}
+
+#bus-track {
+    height: calc(8 * var(--pixel));
+}

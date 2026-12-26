@@ -1,15 +1,15 @@
 package main
 
 import (
-	"net/http"
+	"encoding/json"
 	"flapline/internal/board"
 	"flapline/internal/config"
 	"flapline/internal/quote"
 	"flapline/internal/transit"
 	"flapline/internal/weather"
-	"encoding/json"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 )
 
@@ -65,22 +65,21 @@ func main() {
 		settings,
 	)
 
-	
 	boardService.Start()
 	http.HandleFunc("/api/board", func(w http.ResponseWriter, r *http.Request) {
-    state := boardService.GetBoardState()
-	w.Header().Set("Content-Type", "application/json")
-	err := json.NewEncoder(w).Encode(state)
-	if err != nil {
-		http.Error(w, "Failed to encode board state", http.StatusInternalServerError)
-	}
-})
+		state := boardService.GetBoardState()
+		w.Header().Set("Content-Type", "application/json")
+		err := json.NewEncoder(w).Encode(state)
+		if err != nil {
+			http.Error(w, "Failed to encode board state", http.StatusInternalServerError)
+		}
+	})
 
 	http.Handle(
-	"/", http.FileServer(http.Dir("static")),
+		"/", http.FileServer(http.Dir("static")),
 	)
 
-log.Println("Flapline running on http://localhost:8080")
-log.Fatal(http.ListenAndServe("127.0.0.1:8080", nil))
+	log.Println("Flapline running on http://localhost:8080")
+	log.Fatal(http.ListenAndServe("127.0.0.1:8080", nil))
 
 }

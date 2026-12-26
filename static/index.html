@@ -3,85 +3,130 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link href="https://cdn.jsdelivr.net/gh/vsalvino/computer-modern@main/fonts/serif.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/gh/vsalvino/computer-modern@main/fonts/typewriter.css" rel="stylesheet">
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/animations.css">
-    
+
     <title>Flapline</title>
-    
 </head>
+
 <body>
-   <header id="dashboard-header">
-    <div class="brand">
-        <h1>FLAPLINE</h1>
-        <span>KUOPIO · FINLAND</span>
-    </div>
 
-    <div class="clock">
-        <div id="current-date">--</div>
-        <div id="current-time">00:00:00</div>
-    </div>
+    <!-- Dashboard header -->
+    <header id="dashboard-header">
+        <div class="brand">
+            <h1>FLAPLINE</h1>
+            <span>KUOPIO · FINLAND</span>
+        </div>
 
-    <div class="weather">
-        <div id="weather-icon"></div>
-        <div id="temperature">--°C</div>
-        <div id="feels-like">Feels like --°C</div>
-        <div id="weather-condition">--</div>
-    </div>
-</header>
+        <div class="clock">
+            <div id="current-date">--</div>
+            <div id="current-time">00:00:00</div>
+        </div>
 
-    <main>
-        <section id="primary-stop" class="stop-panel"></section>
+        <div class="weather">
+            <div id="weather-icon"></div>
+            <div id="temperature">--°C</div>
+            <div id="feels-like">Feels like --°C</div>
+            <div id="weather-condition">--</div>
+        </div>
+    </header>
 
+    <main id="dashboard">
+
+        <!-- Primary departure board and departure ticket -->
+        <div id="primary-area">
+
+            <section id="primary-stop" class="stop-panel"></section>
+
+            <section id="next-bus-panel">
+
+                <div class="section-label">NEXT CATCHABLE BUS</div>
+
+                <div id="next-bus-number">--</div>
+
+                <div id="next-bus-destination">--</div>
+
+                <div id="next-bus-stop">--</div>
+
+                <div id="next-bus-walking">-- min walk</div>
+
+                <div class="ticket-divider"></div>
+
+                <div class="section-label">LEAVE HOME IN</div>
+
+                <div id="leave-countdown">--:--</div>
+
+                <div id="next-bus-departure">Departure --:--</div>
+
+            </section>
+
+        </div>
+
+        <!-- Secondary departure boards -->
         <section id="secondary-stops">
+
             <section id="opposite-stop" class="stop-panel"></section>
+
             <section id="alternative-stop" class="stop-panel"></section>
+
         </section>
 
-        <section id="neighbourhood">
-    <div id="neighbourhood-background"></div>
-    <div id="weather-effects"></div>
+        <!-- Miniature bus animation -->
+        <section id="departure-strip">
 
-    <div id="road">
-        <img id="bus" src="/assets/bus.svg" alt="Bus">
-    </div>
-</section>
+            <div id="bus-track">
+                <div id="mini-bus"></div>
+            </div>
 
+            <div id="departure-message">
+                Awaiting next departure
+            </div>
+
+        </section>
+
+        <!-- Daily quote -->
         <section id="daily-quote">
-    <h2>QUOTE OF THE DAY</h2>
+            <h2>QUOTE OF THE DAY</h2>
 
-    <blockquote id="quote-text">
-        Loading today's quote...
-    </blockquote>
+            <blockquote id="quote-text">
+                Loading today's quote...
+            </blockquote>
 
-    <cite id="quote-author"></cite>
+            <cite id="quote-author"></cite>
+        </section>
 
-    <a class="attribution" href="https://zenquotes.io/">
-        Powered by ZenQuotes
-    </a>
-</section>
     </main>
 
+    <!-- Connection and refresh information -->
     <footer id="status-bar">
-    <div class="connection-status">
-        <span id="status-indicator"></span>
-        <span id="connection-text">CONNECTING</span>
-    </div>
 
-    <div>
-        LAST SYNC: <span id="last-sync">--:--:--</span>
-    </div>
+        <div class="connection-status">
+            <span id="status-indicator"></span>
+            <span id="connection-text">CONNECTING</span>
+        </div>
 
-    <div>
-        NEXT REFRESH: <span id="next-refresh">--</span>
-    </div>
+        <div>
+            LAST SYNC: <span id="last-sync">--:--:--</span>
+        </div>
 
-    <div class="attribution">
-        Data: Digitransit ·
-        <a href="https://open-meteo.com/">Open-Meteo</a>
-    </div>
-</footer>
+        <div>
+            NEXT REFRESH: <span id="next-refresh">--</span>
+        </div>
+
+        <div class="attribution">
+            Digitransit ·
+            <a href="https://open-meteo.com/">Open-Meteo</a> ·
+            <a href="https://zenquotes.io/">ZenQuotes</a>
+        </div>
+
+    </footer>
+
     <script src="/js/animations.js"></script>
     <script src="/js/app.js"></script>
-    
+    <script src="/js/simulation.js"></script>
+
 </body>
 </html>
